@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Platform Dev — Command Center</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0"></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <link href="https://cdn.jsdelivr.net/npm/tom-select/dist/css/tom-select.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
+
+  <style>
+    :root {
+      /* Palette */
+      --bg-deep: #030712;
+      --bg-surface: #111827;
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --glass-surface: rgba(17, 24, 39, 0.7);
+      --glass-highlight: rgba(255, 255, 255, 0.03);
+
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+
+      /* Brand Colors */
+      --accent-primary: #6366f1;
+      /* Indigo */
+      --accent-secondary: #ec4899;
+      /* Pink */
+      --accent-glow: rgba(99, 102, 241, 0.3);
+
+      /* Status Colors */
+      --col-success: #10b981;
+      --col-warning: #f59e0b;
+      --col-danger: #ef4444;
+      --col-info: #3b82f6;
+      --col-purple: #8b5cf6;
+    }
+
+    /* Global Reset & Base */
+    * {
+      box-sizing: border-box;
+      outline: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-deep);
+      /* Subtle abstract background mesh */
+      background-image:
+        radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(236, 72, 153, 0.15) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.1) 0px, transparent 50%);
+      background-attachment: fixed;
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Layout */
+    .wrap {
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 30px;
+    }
+
+    /* Glass Card Base */
+    .glass-panel {
+      background: var(--glass-surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding: 20px 24px;
+      margin-bottom: 30px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-logo {
+      width: 56px;
+      height: 56px;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 800;
+      color: #fff;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .brand-info h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-info .tag {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 2px 8px;
+      border-radius: 4px;
+      display: inline-block;
+      margin-top: 4px;
+    }
+
+    /* Controls Area */
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-main);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--accent-primary), #4f46e5);
+      border: none;
+      color: white;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+    }
+
+    .btn.primary:hover {
+      box-shadow: 0 6px 16px rgba(99, 102, 241, 0.6);
+    }
+
+    /* Grid System */
+    .grid-main {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .col-12 {
+      grid-column: span 12;
+    }
+
+    .col-4 {
+      grid-column: span 4;
+    }
+
+    @media (max-width: 1200px) {
+      .col-4 {
+        grid-column: span 6;
+      }
+    }
+
+    @media (max-width: 800px) {
+      .col-4 {
+        grid-column: span 12;
+      }
+    }
+
+    /* KPI Cards - The "Stunning" Part */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+    }
+
+    .kpi-card {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0) 100%);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 4px;
+      height: 100%;
+      background: var(--kpi-color, var(--text-muted));
+      opacity: 0.5;
+    }
+
+    .kpi-icon-wrap {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: var(--kpi-color);
+    }
+
+    .kpi-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .kpi-value {
+      font-size: 32px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1;
+    }
+
+    /* Charts */
+    .chart-wrapper {
+      padding: 24px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-title {
+      margin: 0 0 20px 0;
+      font-size: 16px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-main);
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .chart-box {
+      position: relative;
+      height: 300px;
+      width: 100%;
+    }
+
+    /* Table */
+    .table-container {
+      overflow-x: auto;
+      max-height: 600px;
+      border-radius: 0 0 20px 20px;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th {
+      text-align: left;
+      padding: 16px;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 12px;
+      text-transform: uppercase;
+      background: rgba(3, 7, 18, 0.9);
+      /* Sticky header bg */
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      backdrop-filter: blur(4px);
+    }
+
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--glass-border);
+      color: var(--text-main);
+      vertical-align: middle;
+    }
+
+    tbody tr {
+      transition: background 0.2s;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+      cursor: pointer;
+    }
+
+    /* Status Badges */
+    .badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .badge.new {
+      background: rgba(14, 165, 233, 0.15);
+      color: #38bdf8;
+      border: 1px solid rgba(14, 165, 233, 0.3);
+    }
+
+    .badge.progress {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .badge.delivered {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .badge.closed {
+      background: rgba(139, 92, 246, 0.15);
+      color: #a78bfa;
+      border: 1px solid rgba(139, 92, 246, 0.3);
+    }
+
+    .badge.showstopper {
+      background: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.2);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.7;
+      }
+
+      100% {
+        opacity: 1;
+      }
+    }
+
+    /* Tom Select Customization for Dark Mode */
+    .ts-wrapper.single .ts-control {
+      background: rgba(255, 255, 255, 0.03) !important;
+      border: 1px solid var(--glass-border) !important;
+      color: #fff !important;
+      border-radius: 10px;
+      box-shadow: none;
+      padding: 8px 12px;
+    }
+
+    .ts-dropdown {
+      background: #1f2937 !important;
+      border: 1px solid var(--glass-border) !important;
+      color: #fff !important;
+      border-radius: 10px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5) !important;
+      z-index: 9999 !important;
+    }
+
+    .ts-dropdown .option {
+      color: #d1d5db;
+    }
+
+    .ts-dropdown .active {
+      background: var(--accent-primary) !important;
+      color: #fff !important;
+    }
+
+    .ts-wrapper .ts-control>input {
+      color: white !important;
+    }
+
+    /* Utility */
+    .filter-long {
+      width: 200px;
+    }
+
+    .filter-short {
+      width: 140px;
+    }
+
+    #loading {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(3, 7, 18, 0.8);
+      backdrop-filter: blur(5px);
+      z-index: 9999;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      border-top-color: var(--accent-primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Ensure assignee chart fits same height as priority chart */
+    #assigneeChart {
+      max-height: 280px !important;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="loading">
+    <div class="spinner"></div>
+    <div style="font-size: 14px; font-weight: 600; letter-spacing: 1px;">LOADING DATA...</div>
+  </div>
+
+  <div class="wrap">
+    <header class="glass-panel">
+      <div class="brand">
+        <div class="brand-logo">PD</div>
+        <div class="brand-info">
+          <h1>Redmine Command Center</h1>
+          <div class="tag"><i class="fa-solid fa-code-branch"></i> Project: <span id="projectName">Technical Team</span>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="controls">
+        <select id="weekSelector" class="filter-long"></select>
+        <select id="groupFilter" class="filter-short"></select>
+        <select id="trackerFilter" class="filter-short"></select>
+        <select id="assigneeFilter" class="filter-long"></select>
+        <select id="statusFilter" class="filter-short">
+          <option value="">All Status</option>
+          <option value="New">New</option>
+          <option value="In progress">In progress</option>
+          <option value="Delivered">Delivered</option>
+          <option value="Closed">Closed</option>
+        </select>
+
+        <div style="width:1px; height: 30px; background: var(--glass-border); margin: 0 10px;"></div>
+
+        <button id="refreshBtn" class="btn"><i class="fa-solid fa-rotate"></i></button>
+        <button id="exportCsv" class="btn"><i class="fa-solid fa-file-csv"></i> CSV</button>
+        <button id="exportPdf" class="btn primary"><i class="fa-solid fa-file-pdf"></i> Export Report</button>
+      </div>
+    </header>
+
+    <div class="grid-main">
+      <div class="col-12">
+        <div class="glass-panel" style="padding: 24px;">
+          <div class="card-title" style="border:none; margin-bottom:10px">
+            <span><i class="fa-solid fa-chart-line" style="color:var(--accent-primary)"></i> Performance Metrics</span>
+          </div>
+          <div class="kpi-grid" id="kpiGrid">
+
+            <div class="kpi-card" style="--kpi-color: var(--col-info)">
+              <div style="display:flex; justify-content:space-between; align-items:start;">
+                <div>
+                  <div class="kpi-label">Total Tickets</div>
+                  <div class="kpi-value" id="kpiTotal">-</div>
+                </div>
+                <div class="kpi-icon-wrap"><i class="fa-solid fa-layer-group"></i></div>
+              </div>
+            </div>
+
+            <div class="kpi-card" style="--kpi-color: #38bdf8">
+              <div style="display:flex; justify-content:space-between; align-items:start;">
+                <div>
+                  <div class="kpi-label">New</div>
+                  <div class="kpi-value" id="kpiNew">-</div>
+                </div>
+                <div class="kpi-icon-wrap"><i class="fa-regular fa-star"></i></div>
+              </div>
+            </div>
+
+            <!-- In-Progress KPI removed intentionally -->
+
+            <div class="kpi-card" style="--kpi-color: var(--col-success)">
+              <div style="display:flex; justify-content:space-between; align-items:start;">
+                <div>
+                  <div class="kpi-label">Delivered</div>
+                  <div class="kpi-value" id="kpiDelivered">-</div>
+                </div>
+                <div class="kpi-icon-wrap"><i class="fa-solid fa-check-circle"></i></div>
+              </div>
+            </div>
+
+            <div class="kpi-card" style="--kpi-color: var(--col-purple)">
+              <div style="display:flex; justify-content:space-between; align-items:start;">
+                <div>
+                  <div class="kpi-label">Closed</div>
+                  <div class="kpi-value" id="kpiClosed">-</div>
+                </div>
+                <div class="kpi-icon-wrap"><i class="fa-solid fa-box-archive"></i></div>
+              </div>
+            </div>
+
+            <div class="kpi-card" style="--kpi-color: var(--col-danger)">
+              <div style="display:flex; justify-content:space-between; align-items:start;">
+                <div>
+                  <div class="kpi-label">Showstoppers</div>
+                  <div class="kpi-value" id="kpiShowstopper">-</div>
+                </div>
+                <div class="kpi-icon-wrap"><i class="fa-solid fa-fire"></i></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-main">
+      <div class="col-4 glass-panel">
+        <div class="chart-wrapper">
+          <div class="card-title"><i class="fa-solid fa-users"></i> Workload by Group</div>
+          <div class="chart-box"><canvas id="groupChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="col-4 glass-panel">
+        <div class="chart-wrapper">
+          <div class="card-title"><i class="fa-solid fa-tag"></i> Ticket Types</div>
+          <div class="chart-box"><canvas id="trackerChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="col-4 glass-panel">
+        <div class="chart-wrapper">
+          <div class="card-title"><i class="fa-solid fa-user-group"></i> Assignee Ticket Count</div>
+          <div class="chart-box"><canvas id="assigneeChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-panel" style="padding: 0;">
+      <div
+        style="padding: 20px; border-bottom: 1px solid var(--glass-border); display:flex; justify-content:space-between;">
+        <div class="card-title" style="border:none; padding:0; margin:0"><i class="fa-solid fa-list-ul"></i> Ticket
+          Manifest</div>
+        <div style="font-size:12px; color:var(--text-muted)">Displays up to 500 records</div>
+      </div>
+      <div class="table-container">
+        <table id="issuesTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Subject</th>
+              <th>Assignee</th>
+              <th>Status</th>
+              <th>Group</th>
+              <th>Tracker</th>
+              <th>Due Date</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="notice"
+      style="display:none; margin-top:20px; background: rgba(239,68,68,0.2); color: #fca5a5; padding: 15px; border-radius: 10px; border: 1px solid rgba(239,68,68,0.3);">
+    </div>
+  </div>
+
+  <script>
+    /* ========== Config ========== */
+    const PROJECT = 'apactechteam';
+    const BASE_URL = 'https://support.credenceanalytics.com';
+    const PROXY = 'http://localhost:3002';
+
+    /* Hardcoded assignees - Option B requires showing all even if zero */
+    const FIXED_ASSIGNEES = [
+      "Rohit Shetty", "Aayush Rode", "Ayush Gupta", "Sameer Singh", "Sapana Dongare", "Sahil Naik",
+      "Sagar Prajapati", "Shashi Tiwari", "Darshit Mehta", "Utkarsh Patil", "Sagar Sakhiya",
+      "Mrunal Solkar", "Shubhangi Mishra", "Aditya Gole"
+    ];
+
+    /* ========== Logic & State ========== */
+    const els = {
+      loading: document.getElementById('loading'),
+      week: document.getElementById('weekSelector'),
+      group: document.getElementById('groupFilter'),
+      tracker: document.getElementById('trackerFilter'),
+      assignee: document.getElementById('assigneeFilter'),
+      status: document.getElementById('statusFilter'),
+      table: document.querySelector('#issuesTable tbody'),
+      kpi: {
+        total: document.getElementById('kpiTotal'),
+        new: document.getElementById('kpiNew'),
+        // inProgress removed
+        del: document.getElementById('kpiDelivered'),
+        closed: document.getElementById('kpiClosed'),
+        ss: document.getElementById('kpiShowstopper')
+      }
+    };
+
+    const ctxs = {
+      group: document.getElementById('groupChart').getContext('2d'),
+      tracker: document.getElementById('trackerChart').getContext('2d'),
+      assignee: document.getElementById('assigneeChart').getContext('2d')
+    };
+
+    let allIssues = [], currentViewIssues = [];
+    let tsInst = {}; // TomSelect instances
+    let charts = {}; // Chart instances
+
+    /* ---------- Helpers ---------- */
+    function buildUrl(path, params = {}) {
+      const base = PROXY.replace(/\/$/, '');
+      const url = new URL(base + path);
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') url.searchParams.append(k, v); });
+      return url.toString();
+    }
+
+    async function apiFetch(path, params = {}) {
+      const resp = await fetch(buildUrl(path, params));
+      if (!resp.ok) throw new Error('API error ' + resp.status);
+      return resp.json();
+    }
+
+    function escapeHtml(s) { return String(s || '').replaceAll('<', '&lt;').replaceAll('>', '&gt;'); }
+
+    function getCustomField(issue, name) {
+      if (!issue.custom_fields) return null;
+      const f = issue.custom_fields.find(cf => String(cf.name || '').trim().toLowerCase() === name.toLowerCase());
+      return f && f.value ? String(f.value).trim() : null;
+    }
+
+    /* Ref & Week Helpers */
+    function getRefNo(issue) { return getCustomField(issue, 'Ref. No'); }
+    function validRefBucket(ref) {
+      if (!ref) return false;
+      const p = ref.split('-').map(x => x.trim());
+      return p.length >= 5 && /^\d+$/.test(p[3]) && /^\d+$/.test(p[4]);
+    }
+    function getWeekBucketFromRefno(ref) {
+      if (!ref) return 'Unknown';
+      const p = ref.split('-').map(x => x.trim());
+      if (p.length < 5) return ref;
+      return `${p[0]}-${p[1]}-${p[2]}-${p[3]}-${p[4]}`;
+    }
+    function prettyWeekLabel(bucket) {
+      if (!bucket || bucket === 'Unknown') return 'Unknown/None';
+      const p = bucket.split('-');
+      if (p.length < 5) return bucket;
+      return `${p[0]} ${p[1]} (M${p[2].replace('M', '')}) ${p[3]}-${p[4]}`;
+    }
+
+    /* ---------- Data Fetching ---------- */
+    async function fetchAllIssues(project) {
+      const limit = 100;
+      const first = await apiFetch('/issues.json', { project_id: project, status_id: '*', limit, offset: 0 });
+      if (!first || !Array.isArray(first.issues)) throw new Error('Bad response');
+
+      const total = Number(first.total_count) || first.issues.length || 0;
+      let all = [...first.issues];
+      const pages = Math.ceil(total / limit);
+
+      const BATCH = 5;
+      let offsets = [];
+      for (let p = 1; p < pages; p++) offsets.push(p * limit);
+
+      for (let i = 0; i < offsets.length; i += BATCH) {
+        const chunk = offsets.slice(i, i + BATCH);
+        const ps = chunk.map(off => apiFetch('/issues.json', { project_id: project, status_id: '*', limit, offset: off })
+          .then(r => (r && Array.isArray(r.issues)) ? r.issues : []).catch(e => []));
+        const results = await Promise.all(ps);
+        results.forEach(arr => all.push(...arr));
+      }
+      return all;
+    }
+
+    /* ---------- Rendering Logic ---------- */
+
+    // Status Badge Helper
+    function getStatusBadge(status, priority) {
+      if (priority === 'Showstopper') return `<span class="badge showstopper">Showstopper</span>`;
+      const s = (status || '').toLowerCase();
+      if (s === 'new') return `<span class="badge new">New</span>`;
+      if (s.includes('progress')) return `<span class="badge progress">In Progress</span>`;
+      if (s === 'delivered') return `<span class="badge delivered">Delivered</span>`;
+      if (s === 'closed') return `<span class="badge closed">Closed</span>`;
+      return `<span class="badge" style="background:rgba(255,255,255,0.1)">${escapeHtml(status)}</span>`;
+    }
+
+    function renderTable(issues) {
+      els.table.innerHTML = '';
+      const sorted = issues.slice().sort((a, b) => b.id - a.id);
+
+      sorted.slice(0, 500).forEach(issue => {
+        const tr = document.createElement('tr');
+        const pName = issue.priority?.name || '';
+        const sName = issue.status?.name || '';
+
+        tr.addEventListener('click', () => window.open(`${BASE_URL}/issues/${issue.id}`, '_blank'));
+
+        tr.innerHTML = `
+      <td style="font-family:'Courier New', monospace; font-weight:bold; color:var(--text-muted)">#${issue.id}</td>
+      <td style="font-weight:500">${escapeHtml(issue.subject)}</td>
+      <td>${issue.assigned_to ? `<div style="display:flex;align-items:center;gap:6px"><i class="fa-solid fa-user-circle"></i> ${escapeHtml(issue.assigned_to.name)}</div>` : '<span style="opacity:0.3">-</span>'}</td>
+      <td>${getStatusBadge(sName, pName)}</td>
+      <td>${escapeHtml(getCustomField(issue, 'Group') || '-')}</td>
+      <td>${issue.tracker ? escapeHtml(issue.tracker.name) : ''}</td>
+      <td style="color:${issue.due_date && new Date(issue.due_date) < new Date() && !issue.status.is_closed ? 'var(--col-danger)' : 'inherit'}">
+        ${issue.due_date ? new Date(issue.due_date).toLocaleDateString() : '-'}
+      </td>
+    `;
+        els.table.appendChild(tr);
+      });
+    }
+
+    function renderKpiCards(issues) {
+      const counts = { total: issues.length, 'New': 0, 'Delivered': 0, 'Closed': 0, showstoppers: 0 };
+      issues.forEach(i => {
+        const s = i.status?.name || '';
+        if (counts[s] !== undefined) counts[s]++;
+        if (i.priority?.name === 'Showstopper') counts.showstoppers++;
+      });
+
+      // Animation helper
+      const animateValue = (obj, end) => {
+        obj.textContent = end;
+      };
+
+      animateValue(els.kpi.total, counts.total);
+      animateValue(els.kpi.new, counts['New']);
+      animateValue(els.kpi.del, counts['Delivered']);
+      animateValue(els.kpi.closed, counts['Closed']);
+      animateValue(els.kpi.ss, counts.showstoppers);
+    }
+
+    /* Chart Config Standard */
+    Chart.defaults.color = '#9ca3af';
+    Chart.defaults.borderColor = 'rgba(255,255,255,0.05)';
+    Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+
+    function renderCharts(issues) {
+      // Data Prep
+      const groupMap = {}, trackerMap = {}, prioMap = {};
+
+      issues.forEach(i => {
+        const g = getCustomField(i, 'Group') || 'Unassigned';
+        groupMap[g] = (groupMap[g] || 0) + 1;
+
+        const t = i.tracker?.name || 'Unknown';
+        trackerMap[t] = (trackerMap[t] || 0) + 1;
+
+        const p = i.priority?.name || 'Unknown';
+        prioMap[p] = (prioMap[p] || 0) + 1;
+      });
+
+      // --- Group Chart (Bar) ---
+      const groupData = Object.entries(groupMap).map(([n, c]) => ({ name: n, count: c })).sort((a, b) => b.count - a.count);
+      if (charts.group) charts.group.destroy();
+
+      // Create Gradient
+      const gradBlue = ctxs.group.createLinearGradient(0, 0, 400, 0);
+      gradBlue.addColorStop(0, '#6366f1'); gradBlue.addColorStop(1, '#8b5cf6');
+
+      charts.group = new Chart(ctxs.group, {
+        type: 'bar',
+        data: {
+          labels: groupData.map(d => d.name),
+          datasets: [{
+            label: 'Tickets',
+            data: groupData.map(d => d.count),
+            backgroundColor: gradBlue,
+            borderRadius: 6,
+            barThickness: 20
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { grid: { display: false } }, y: { grid: { display: false } } }
+        }
+      });
+
+      // --- Tracker Chart (Doughnut) ---
+      const trackerData = Object.entries(trackerMap).map(([n, c]) => ({ name: n, count: c })).sort((a, b) => b.count - a.count);
+      if (charts.tracker) charts.tracker.destroy();
+      charts.tracker = new Chart(ctxs.tracker, {
+        type: 'doughnut',
+        data: {
+          labels: trackerData.map(d => d.name),
+          datasets: [{
+            data: trackerData.map(d => d.count),
+            backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'],
+            borderWidth: 0
+          }]
+        },
+        options: { maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { boxWidth: 12 } } } }
+      });
+
+      // --- Assignee Chart (Horizontal Bar) ---
+      // Ensure all FIXED_ASSIGNEES appear (Option B), even if 0
+      const assigneeCounts = {};
+      FIXED_ASSIGNEES.forEach(name => assigneeCounts[name] = 0);
+      issues.forEach(i => {
+        const an = i.assigned_to?.name;
+        if (an && assigneeCounts.hasOwnProperty(an)) assigneeCounts[an]++;
+      });
+
+      const assigneeData = FIXED_ASSIGNEES.map(name => ({ name, count: assigneeCounts[name] || 0 }));
+
+      if (charts.assignee) charts.assignee.destroy();
+
+      // color palette (distinct colors for bars)
+      const palette = [
+        '#ef4444', '#f97316', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6',
+        '#ec4899', '#06b6d4', '#a78bfa', '#f43f5e', '#fb923c', '#34d399',
+        '#60a5fa', '#c084fc'
+      ];
+
+      charts.assignee = new Chart(ctxs.assignee, {
+        type: 'bar',
+        data: {
+          labels: assigneeData.map(d => d.name),
+          datasets: [{
+            label: 'Tickets',
+            data: assigneeData.map(d => d.count),
+            backgroundColor: assigneeData.map((_, i) => palette[i % palette.length]),
+            borderRadius: 6,
+            barThickness: 14
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          maintainAspectRatio: false,
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#9ca3af' } },
+            y: { grid: { display: false }, ticks: { color: '#ffffff' } }
+
+          }
+        }
+      });
+
+    }
+
+    /* ---------- Pipeline & Filters ---------- */
+    function initTomSelects() {
+      const conf = { create: false, allowEmptyOption: true, dropdownParent: 'body' };
+      tsInst.week = new TomSelect('#weekSelector', { ...conf, placeholder: 'All Weeks' });
+      tsInst.group = new TomSelect('#groupFilter', { ...conf, placeholder: 'Group' });
+      tsInst.tracker = new TomSelect('#trackerFilter', { ...conf, placeholder: 'Tracker' });
+      tsInst.assignee = new TomSelect('#assigneeFilter', { ...conf, placeholder: 'Assignee' });
+      tsInst.status = new TomSelect('#statusFilter', { ...conf, placeholder: 'Status' });
+
+      // populate assignee dropdown with hardcoded names
+      tsInst.assignee.clearOptions();
+      tsInst.assignee.addOption({ value: '', text: 'All Assignees' });
+      FIXED_ASSIGNEES.forEach(a => tsInst.assignee.addOption({ value: a, text: a }));
+      tsInst.assignee.refreshOptions(false);
+
+      Object.values(tsInst).forEach(t => t.on('change', filterAndRender));
+    }
+
+    function populateFilters(issues) {
+      const sets = { assignees: new Set(), trackers: new Set(), groups: new Set(), weeks: new Set() };
+      issues.forEach(i => {
+        // do NOT add dynamic assignees, we use hardcoded ones
+        if (i.tracker?.name) sets.trackers.add(i.tracker.name);
+        const g = getCustomField(i, 'Group'); if (g) sets.groups.add(g);
+        const r = getRefNo(i); if (r && validRefBucket(r)) sets.weeks.add(getWeekBucketFromRefno(r));
+      });
+
+      const fill = (inst, set, ph) => {
+        inst.clearOptions(); inst.addOption({ value: '', text: ph });
+        [...set].sort().forEach(v => inst.addOption({ value: v, text: v }));
+        inst.refreshOptions(false);
+      };
+
+      // Assignee already set to hardcoded in initTomSelects()
+
+      fill(tsInst.tracker, sets.trackers, 'All Trackers');
+      fill(tsInst.group, sets.groups, 'All Groups');
+
+      // Week special sort
+      tsInst.week.clearOptions(); tsInst.week.addOption({ value: '', text: 'All Weeks' });
+      [...sets.weeks].sort((a, b) => b.localeCompare(a)).forEach(w => tsInst.week.addOption({ value: w, text: prettyWeekLabel(w) }));
+      tsInst.week.refreshOptions(false);
+    }
+
+    function filterAndRender() {
+      const vals = {
+        w: tsInst.week.getValue(), g: tsInst.group.getValue(), t: tsInst.tracker.getValue(),
+        a: tsInst.assignee.getValue(), s: tsInst.status.getValue()
+      };
+
+      currentViewIssues = allIssues.filter(i => {
+        if (vals.w && getWeekBucketFromRefno(getRefNo(i)) !== vals.w) return false;
+        if (vals.g && getCustomField(i, 'Group') !== vals.g) return false;
+        if (vals.t && i.tracker?.name !== vals.t) return false;
+        if (vals.a && i.assigned_to?.name !== vals.a) return false;
+        if (vals.s && i.status?.name !== vals.s) return false;
+        return true;
+      });
+
+      // If a week/ref filter is active, limit group dropdown to groups present in current filtered issues
+      if (tsInst.week && tsInst.week.getValue()) {
+        const groupsInView = new Set();
+        currentViewIssues.forEach(i => {
+          const g = getCustomField(i, 'Group'); if (g) groupsInView.add(g);
+        });
+        tsInst.group.clearOptions();
+        tsInst.group.addOption({ value: '', text: 'All Groups' });
+        [...groupsInView].sort().forEach(g => tsInst.group.addOption({ value: g, text: g }));
+        tsInst.group.refreshOptions(false);
+      }
+
+      renderKpiCards(currentViewIssues);
+      renderCharts(currentViewIssues);
+      renderTable(currentViewIssues);
+    }
+
+    /* ---------- Main ---------- */
+    async function boot() {
+      try {
+        els.loading.style.display = 'flex';
+        initTomSelects();
+        allIssues = await fetchAllIssues(PROJECT);
+        populateFilters(allIssues);
+        filterAndRender();
+        els.loading.style.display = 'none';
+      } catch (e) {
+        console.error(e);
+        els.loading.style.display = 'none';
+        const n = document.getElementById('notice');
+        n.innerHTML = `<strong>System Error:</strong> ${e.message}`;
+        n.style.display = 'block';
+      }
+    }
+
+    /* Events */
+    document.getElementById('refreshBtn').addEventListener('click', async () => {
+      const saved = {
+        w: tsInst.week.getValue(), g: tsInst.group.getValue(), t: tsInst.tracker.getValue(),
+        a: tsInst.assignee.getValue(), s: tsInst.status.getValue()
+      };
+      await boot();
+      tsInst.week.setValue(saved.w); tsInst.group.setValue(saved.g); tsInst.tracker.setValue(saved.t);
+      tsInst.assignee.setValue(saved.a); tsInst.status.setValue(saved.s);
+    });
+
+    document.getElementById('exportPdf').addEventListener('click', async () => {
+      const btn = document.getElementById('exportPdf');
+      const oldText = btn.innerHTML;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generating...';
+
+      const wrap = document.querySelector('.wrap');
+      // Temporarily remove max-height on table for full capture
+      const tblContainer = document.querySelector('.table-container');
+      const oldMaxH = tblContainer.style.maxHeight;
+      tblContainer.style.maxHeight = 'none';
+
+      const canvas = await html2canvas(wrap, { scale: 2, useCORS: true, backgroundColor: '#030712' });
+      const imgData = canvas.toDataURL('image/png');
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdfW = pdf.internal.pageSize.getWidth();
+      const imgProps = pdf.getImageProperties(imgData);
+      const pdfH = (imgProps.height * pdfW) / imgProps.width;
+
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfW, pdfH);
+      pdf.save(`${PROJECT}_report_${new Date().toISOString().slice(0, 10)}.pdf`);
+
+      // Restore
+      tblContainer.style.maxHeight = oldMaxH;
+      btn.innerHTML = oldText;
+    });
+
+    document.getElementById('exportCsv').addEventListener('click', () => {
+      const headers = ['ID', 'Subject', 'Assignee', 'Status', 'Group', 'Tracker', 'Start Date', 'Due Date', 'URL'];
+      const rows = currentViewIssues.map(i => [
+        i.id, `"${(i.subject || '').replace(/"/g, '""')}"`, i.assigned_to?.name || '', i.status?.name || '',
+        getCustomField(i, 'Group') || '', i.tracker?.name || '', i.start_date || '', i.due_date || '',
+        `${BASE_URL}/issues/${i.id}`
+      ].join(','));
+      const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${PROJECT}_data.csv`;
+      a.click();
+    });
+
+    boot();
+  </script>
+</body>
+
+</html>
